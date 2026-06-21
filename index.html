@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vancouver vs Canada & US Cities — Income, Race, Industry, Academia</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--ink:#e2e8f0;--mut:#94a3b8;--line:#334155;--ca:#ef4444;--us:#3b82f6;
+--c1:#60a5fa;--c2:#f59e0b;--c3:#34d399;--c4:#f472b6;--c5:#a78bfa;--c6:#fb923c;--c7:#22d3ee;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;padding:12px;max-width:860px;margin:0 auto}
+h1{font-size:20px;margin:0 0 2px}
+.sub{color:var(--mut);font-size:12.5px;margin-bottom:10px}
+.warn{background:#13203a;border:1px solid #1e3a5f;border-radius:10px;padding:10px 12px;font-size:12px;color:#cbd5e1;margin-bottom:12px;line-height:1.5}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tab{background:#334155;border:1px solid #475569;border-radius:999px;padding:7px 12px;font-size:12.5px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tab.active{background:var(--c1);border-color:var(--c1);color:#06121f;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.h2{font-size:16px;font-weight:800;margin:0 0 3px}
+.desc{color:var(--mut);font-size:12px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:8px;margin:5px 0}
+.lbl{flex:0 0 150px;font-size:12.5px;text-align:right;color:#cbd5e1}
+.barwrap{flex:1;background:#0f172a;border-radius:5px;overflow:hidden;height:22px;position:relative;border:1px solid #2a3a52}
+.bar{height:100%;border-radius:5px 0 0 5px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:11px;font-weight:700;color:#06121f;white-space:nowrap;min-width:2px}
+.cityblk{margin-bottom:16px}
+.cityh{font-weight:700;font-size:13.5px;margin:0 0 6px;display:flex;align-items:center;gap:7px}
+.flag{font-size:14px}
+.pill{font-size:10px;padding:1px 7px;border-radius:6px;background:#334155;color:#cbd5e1}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;color:var(--mut);margin:6px 0 12px}
+.legend span{display:flex;align-items:center;gap:5px}.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.na{background:#2a1a1a;border:1px dashed #5b3a3a;border-radius:8px;padding:9px 11px;font-size:12px;color:#fca5a5;margin:6px 0}
+.src{font-size:11px;color:#64748b;margin-top:8px;line-height:1.45}
+select{background:#0f172a;color:var(--ink);border:1px solid #475569;border-radius:8px;padding:6px 9px;font-size:13px;margin-bottom:10px}
+.matrix{overflow-x:auto}
+table{border-collapse:collapse;font-size:11.5px;width:100%}
+th,td{padding:4px 6px;text-align:center;border-bottom:1px solid #26344a}
+th{color:#cbd5e1;position:sticky;left:0}
+td.ind{text-align:left;color:#cbd5e1;white-space:nowrap}
+.cellbar{display:inline-block;height:14px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.note{color:var(--mut);font-size:11.5px;margin-top:6px}
+a{color:#60a5fa}
+</style>
+</head>
+<body>
+<h1>🌎 Vancouver vs Canada & US Cities</h1>
+<div class="sub">Income · race · industry · academia — real data, US Census (ACS) + Statistics Canada (2021)</div>
+
+<div class="warn">⚠️ <b>Read first:</b> US & Canada use <b>different race systems</b> — US Census = race + Hispanic ethnicity; StatCan = "visible minority"/racialized groups (Indigenous counted separately, inside "not a visible minority"). So cross-border race rows are <b>not exactly comparable</b>. Income is <b>not currency-converted</b> (🇺🇸 USD, 🇨🇦 CAD; ~1 CAD ≈ 0.73 USD). US income = ACS 2024; Canada = 2021 census (2020 income). Some Canadian cross-tabs aren't published at city level — flagged below, never estimated.</div>
+
+<div class="tabs" id="tabs"></div>
+<div id="view"></div>
+
+<script>
+const COLORS={c1:'#60a5fa',c2:'#f59e0b',c3:'#34d399',c4:'#f472b6',c5:'#a78bfa',c6:'#fb923c',c7:'#22d3ee',c8:'#e879f9'};
+const PAL=['#60a5fa','#f59e0b','#34d399','#f472b6','#a78bfa','#fb923c','#22d3ee','#e879f9','#facc15','#4ade80','#f87171'];
+
+const US={
+ cur:'USD', yr:'ACS 2024', sys:'US Census',
+ cities:[
+  {c:'Seattle, WA',inc:118745,byrace:{White:125988,Asian:141325,TwoOrMore:109722,Hispanic:89190,Black:63637,AmericanIndian:53132},pop:{'White (non-Hisp)':56.9,Asian:17.9,'Two or more':12.7,Hispanic:9.1,Black:6.9,Other:3.0,'Amer. Indian':0.5}},
+  {c:'San Francisco, CA',inc:139801,byrace:{White:175074,TwoOrMore:127365,AmericanIndian:126354,Asian:125457,Hispanic:110207,Black:66468},pop:{'White (non-Hisp)':36.3,Asian:35.4,Hispanic:16.8,'Two or more':12.3,Other:8.2,Black:5.0,'Amer. Indian':0.5}},
+  {c:'Los Angeles, CA',inc:82263,byrace:{White:102841,Asian:92583,AmericanIndian:81735,TwoOrMore:80644,Hispanic:69430,Black:56472},pop:{Hispanic:47.2,'White (non-Hisp)':27.8,Other:25.4,'Two or more':19.8,Asian:12.4,Black:8.2,'Amer. Indian':1.4}},
+  {c:'New York, NY',inc:81228,byrace:{White:112358,Asian:91703,TwoOrMore:76772,Hispanic:56362,Black:56451,AmericanIndian:48245},pop:{'White (non-Hisp)':30.7,Hispanic:28.7,Black:21.6,Other:17.2,Asian:15.3,'Two or more':11.6,'Amer. Indian':0.9}}
+ ]
+};
+const CA={
+ cur:'CAD', yr:'2021 Census (2020 income)', sys:'StatCan visible-minority',
+ incByRaceAvailable:false,
+ cities:[
+  {c:'Vancouver, BC',inc:82000,aftertax:72000,pop:{'Not vis. minority':45.5,Chinese:25.4,'South Asian':6.8,Filipino:5.8,'SE Asian':3.1,'Latin Am.':2.7,Indigenous:2.3,'West Asian':1.8,Japanese:1.7,Korean:1.6,Black:1.3,Arab:0.6}},
+  {c:'Toronto, ON',inc:84000,aftertax:74000,pop:{'Not vis. minority':44.3,'South Asian':13.8,Chinese:10.6,Black:9.5,Filipino:6.1,'Latin Am.':3.3,'West Asian':2.5,'SE Asian':1.9,Arab:1.5,Korean:1.5,Japanese:0.5}},
+  {c:'Montreal, QC',inc:63600,aftertax:56000,pop:{'Not vis. minority':61.2,Black:11.3,Arab:8.1,'South Asian':4.5,'Latin Am.':4.4,Chinese:3.2,'SE Asian':2.1,Filipino:1.6,'West Asian':1.0,Indigenous:0.9}},
+  {c:'Calgary, AB',inc:98000,aftertax:85000,pop:{'Not vis. minority':59.0,'South Asian':10.8,Chinese:7.0,Filipino:6.4,Black:5.4,'Latin Am.':2.4,Arab:2.4,'SE Asian':2.0,'West Asian':1.2}}
+ ]
+};
+const INDUSTRY={
+ nyc:{city:'New York, NY',fmt:'% of each NYC industry’s workforce that is each race (NYC overall: White ~42%, Black 21%, Hispanic & Asian rest).',src:'Center for an Urban Future, ACS 2018 5-yr',url:'https://nycfuture.org/research/stark-disparities-in-employment-and-wages-for-black-new-yorkers',
+   ind:{
+   'Computer Systems Design':{White:58,Asian:21,Hispanic:11,Black:9},
+   'Securities/Investments':{White:63,Asian:19,Hispanic:9,Black:7},
+   'Banking':{White:45,Asian:23,Hispanic:16,Black:13},
+   'Publishing':{White:73,Hispanic:9,Asian:8,Black:8},
+   'Advertising & PR':{White:68,Asian:12,Hispanic:12,Black:7},
+   'Physician Offices':{White:41,Hispanic:26,Asian:18,Black:12},
+   'Nursing Care Facilities':{Black:58,Hispanic:15,White:13,Asian:11},
+   'Construction':{Hispanic:42,White:30,Black:16,Asian:10},
+   'Restaurants/Food Svc':{Hispanic:44,Asian:23,White:19,Black:13},
+   'Bus/Urban Transit':{Black:45,Hispanic:25,White:18,Asian:9},
+   'Postal Service':{Black:38,Hispanic:23,Asian:23,White:15},
+   'Warehousing/Storage':{Hispanic:42,Black:29,White:15,Asian:13},
+   'Apparel Manufacturing':{Asian:41,Hispanic:25,White:24,Black:10},
+   'Department Stores':{Black:34,Hispanic:28,White:23,Asian:13},
+   'Elem/Secondary Schools':{White:47,Hispanic:22,Black:21,Asian:8},
+   'Colleges/Universities':{White:51,Hispanic:17,Black:15,Asian:14},
+   'Public Admin/Safety':{Black:35,White:33,Hispanic:24,Asian:7}
+   }},
+ partial:[
+  {t:'San Francisco — Bay Area region, essential industries only (ACS 2019)',rows:['Building cleaning / waste mgmt: <b>67% Hispanic</b>','Agriculture: <b>63% Hispanic</b>','Healthcare: <b>25% Asian/PI</b>','Childcare/social svc: 21% Asian, 8% Black','Public transit: <b>23% Black</b>'],url:'https://sff.org/bay-areas-essential-workers-are-disproportionately-people-of-color-women-and-immigrants-new-study-finds/'},
+  {t:'Los Angeles — LA Basin (LA+Orange counties, ACS 2019)',rows:['Leather / paper / primary-metal mfg: <b>&gt;65% Hispanic</b>','Hispanic ~40% of labor force; biggest sector food service (~260k)','Asian: highest in professional/scientific/technical; ~30% peak in some health & electronics mfg','Black: concentrated in admin support, social assistance, education, govt, transport','White: over-represented in info, finance, air transport, performing arts'],url:'https://ccw.losangelesrc.org/race-and-ethnicity/'},
+  {t:'Seattle',rows:['City-level industry-by-race not published. Only fragment: White + Asian together ≈ <b>88–90% of Seattle’s tech workforce</b> (2020 Census).'],url:''}
+ ],
+ canadaNote:'🇨🇦 Industry-by-race is NOT published at city level by StatCan (only Canada/province). Directional (Toronto Workforce Innovation Group): visible minorities over-represented in science / transport / hospitality, under-represented in education / construction / health care; Black Torontonians over-represented in health care + transport, under-represented in finance + professional/scientific.'
+};
+const ACAD={
+ us:{yr:'Fall 2022 faculty/rank; AY2021-22 doctorates',cur:'USD',
+   sets:[
+    {t:'All full-time faculty',d:{White:72,'Asian/PI':13,Black:7,Hispanic:6,'Two+':1,'Amer.Indian':0.5}},
+    {t:'Full professors (top rank)',d:{White:74.7,'Asian/PI':12.6,Hispanic:4.3,Black:4.1,'Two+':0.8,'Amer.Indian':0.3}},
+    {t:'Doctorates awarded',d:{White:63.1,'Asian/PI':12.8,Hispanic:10.4,Black:9.9,'Two+':3.5,'Amer.Indian':0.4}}
+   ],src:'NCES Condition of Education 2024 / Digest 2023 (tables 315.20, 324.20)',url:'https://nces.ed.gov/programs/coe/indicator/csc/postsecondary-faculty'},
+ ca:{yr:'2019 faculty; 2022/23 salary',cur:'CAD',
+   faculty:{'Not vis. minority':79,'Visible minority (total)':21},
+   subNote:'StatCan only published China+India combined = 41% of the visible-minority share (~8.6% of all faculty). Individual group %s for faculty are NOT published.',
+   salary:146000,
+   src:'StatCan Survey of Postsecondary Faculty & Researchers 2019; salary Daily 2022/23',url:'https://www150.statcan.gc.ca/n1/daily-quotidien/200922/dq200922a-eng.htm'}
+};
+
+function bar(label,val,max,color,fmt){
+ const pct=Math.max(1,(val/max)*100);
+ return `<div class="row"><div class="lbl">${label}</div><div class="barwrap"><div class="bar" style="width:${pct}%;background:${color}">${fmt(val)}</div></div></div>`;
+}
+const money=v=>'$'+v.toLocaleString();
+const pctf=v=>v+'%';
+
+const TABS=['Median Income','Income by Race','Population by Race','Industry by Race','Academia'];
+let cur=0;
+function renderTabs(){document.getElementById('tabs').innerHTML=TABS.map((t,i)=>`<div class="tab ${i==cur?'active':''}" onclick="sel(${i})">${t}</div>`).join('')}
+function sel(i){cur=i;renderTabs();render()}
+
+function render(){
+ const v=document.getElementById('view');
+ if(cur==0) v.innerHTML=tabIncome();
+ if(cur==1) v.innerHTML=tabIncomeRace();
+ if(cur==2) v.innerHTML=tabPop();
+ if(cur==3) v.innerHTML=tabIndustry();
+ if(cur==4) v.innerHTML=tabAcad();
+}
+
+function tabIncome(){
+ const all=[...CA.cities.map(c=>({c:c.c,inc:c.inc,f:'🇨🇦',cur:'CAD'})),...US.cities.map(c=>({c:c.c,inc:c.inc,f:'🇺🇸',cur:'USD'}))];
+ const max=Math.max(...all.map(x=>x.inc));
+ all.sort((a,b)=>b.inc-a.inc);
+ let h=`<div class="card"><div class="h2">Median household income</div><div class="desc">🇨🇦 CAD (2020) · 🇺🇸 USD (2024) — NOT currency-converted. ~1 CAD ≈ 0.73 USD.</div>`;
+ all.forEach(x=>{h+=bar(x.f+' '+x.c,x.inc,max,x.cur=='CAD'?'#ef4444':'#3b82f6',money)});
+ h+=`<div class="legend"><span><i style="background:#3b82f6"></i>US (USD)</span><span><i style="background:#ef4444"></i>Canada (CAD)</span></div>`;
+ h+=`<div class="src">Vancouver $82k · Toronto $84k · Montreal $63.6k · Calgary $98k (CAD, StatCan 2021). Seattle $118.7k · SF $139.8k · LA $82.3k · NYC $81.2k (USD, ACS 2024). In USD, Calgary (~$71k) and Vancouver (~$60k) sit below all 4 US cities.</div></div>`;
+ return h;
+}
+
+function tabIncomeRace(){
+ let h=`<div class="card"><div class="h2">Median household income by race</div><div class="desc">🇺🇸 US cities (ACS 2024, by race of householder).</div>`;
+ const allv=US.cities.flatMap(c=>Object.values(c.byrace));const max=Math.max(...allv);
+ US.cities.forEach(c=>{
+  h+=`<div class="cityblk"><div class="cityh">🇺🇸 ${c.c}</div>`;
+  const ent=Object.entries(c.byrace).sort((a,b)=>b[1]-a[1]);
+  ent.forEach(([k,val],i)=>{h+=bar(k,val,max,PAL[i%PAL.length],money)});
+  h+=`</div>`;
+ });
+ h+=`<div class="src">US race labels: White / Black / Asian / Hispanic / American Indian / Two-or-more (race of householder, B19013 series).</div></div>`;
+ h+=`<div class="card"><div class="h2">🇨🇦 Canada — income by race</div><div class="na">Not published at city level. StatCan reports income-by-visible-minority only at the metro (CMA) level, as individual (not household) income, via an interactive table — no city-level household figure exists. So this can't be shown for Vancouver/Toronto/Montreal/Calgary without misrepresenting it.</div></div>`;
+ return h;
+}
+
+function tabPop(){
+ let h=`<div class="card"><div class="h2">Population by race</div><div class="desc">% of each city. 🇺🇸 US Census race (+ Hispanic). 🇨🇦 StatCan visible-minority groups (Indigenous shown separately).</div></div>`;
+ const blk=(city,flag,sys)=>{
+  let s=`<div class="card"><div class="cityh">${flag} ${city.c} <span class="pill">${sys}</span></div>`;
+  const ent=Object.entries(city.pop).sort((a,b)=>b[1]-a[1]);
+  const max=Math.max(...ent.map(e=>e[1]));
+  ent.forEach(([k,val],i)=>{s+=bar(k,val,max,PAL[i%PAL.length],pctf)});
+  return s+`</div>`;
+ };
+ CA.cities.forEach(c=>h+=blk(c,'🇨🇦','StatCan vis-min'));
+ US.cities.forEach(c=>h+=blk(c,'🇺🇸','US Census'));
+ h+=`<div class="src">🇨🇦 "Not a visible minority" includes white + Indigenous; Indigenous also listed separately. 🇺🇸 "Other" + "Two or more" run high in LA/NYC because Census race categories overlap with Hispanic ethnicity.</div>`;
+ return h;
+}
+
+function tabIndustry(){
+ const I=INDUSTRY.nyc;
+ let h=`<div class="card"><div class="h2">Industry by race — New York City</div><div class="desc">${I.fmt}</div>`;
+ h+=`<div class="legend"><span><i style="background:${PAL[0]}"></i>White</span><span><i style="background:${PAL[1]}"></i>Black</span><span><i style="background:${PAL[2]}"></i>Asian</span><span><i style="background:${PAL[3]}"></i>Hispanic</span></div>`;
+ const cmap={White:PAL[0],Black:PAL[1],Asian:PAL[2],Hispanic:PAL[3]};
+ h+=`<div class="matrix"><table><tr><th class="ind">Industry</th><th>White</th><th>Black</th><th>Asian</th><th>Hisp.</th></tr>`;
+ Object.entries(I.ind).forEach(([ind,d])=>{
+  const cell=k=>{const val=d[k]||0;return `<td><span class="cellbar" style="width:${Math.max(2,val*0.6)}px;background:${cmap[k]}"></span>${val||'-'}</td>`};
+  h+=`<tr><td class="ind">${ind}</td>${cell('White')}${cell('Black')}${cell('Asian')}${cell('Hispanic')}</tr>`;
+ });
+ h+=`</table></div><div class="src">Source: <a href="${I.url}">${I.src}</a>. Read across each row = the racial mix of that industry. e.g. nursing homes are 58% Black; computer-systems-design is 58% White / 21% Asian.</div></div>`;
+ h+=`<div class="card"><div class="h2">Other cities — partial / regional only</div><div class="desc">Full city-level industry-by-race cross-tabs aren't published for these; only these REAL fragments exist.</div>`;
+ INDUSTRY.partial.forEach(p=>{h+=`<div class="cityblk"><div class="cityh">${p.t}</div><ul style="margin:4px 0;padding-left:18px;font-size:12.5px;color:#cbd5e1">${p.rows.map(r=>`<li>${r}</li>`).join('')}</ul>${p.url?`<div class="src"><a href="${p.url}">source</a></div>`:''}</div>`});
+ h+=`</div><div class="card"><div class="na">${INDUSTRY.canadaNote}</div></div>`;
+ return h;
+}
+
+function tabAcad(){
+ let h=`<div class="card"><div class="h2">🇺🇸 US academia by race</div><div class="desc">${ACAD.us.yr}. Shows the seniority funnel: doctorates → all faculty → full professors.</div>`;
+ ACAD.us.sets.forEach(s=>{
+  h+=`<div class="cityblk"><div class="cityh">${s.t}</div>`;
+  const ent=Object.entries(s.d);const max=Math.max(...ent.map(e=>e[1]));
+  ent.forEach(([k,val],i)=>{h+=bar(k,val,max,PAL[i%PAL.length],pctf)});
+  h+=`</div>`;
+ });
+ h+=`<div class="src">White share rises from 63% of doctorates → 72% of faculty → 75% of full professors (Black/Hispanic shrink up the ladder). Source: <a href="${ACAD.us.url}">${ACAD.us.src}</a>.</div></div>`;
+ h+=`<div class="card"><div class="h2">🇨🇦 Canada academia</div><div class="desc">${ACAD.ca.yr}.</div>`;
+ const ent=Object.entries(ACAD.ca.faculty);const max=Math.max(...ent.map(e=>e[1]));
+ ent.forEach(([k,val],i)=>{h+=bar(k,val,max,i==0?'#64748b':'#34d399',pctf)});
+ h+=`<div class="na" style="margin-top:10px">${ACAD.ca.subNote}</div>`;
+ h+=`<div class="note">Median full-time faculty salary: <b>$${ACAD.ca.salary.toLocaleString()} CAD</b> (2022/23, all ranks) — no breakdown by group published.</div>`;
+ h+=`<div class="src">Source: <a href="${ACAD.ca.url}">${ACAD.ca.src}</a>.</div></div>`;
+ return h;
+}
+renderTabs();render();
+</script>
+</body>
+</html>
